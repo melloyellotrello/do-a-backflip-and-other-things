@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#244c3c">
+<title>2027 Goals Tracker</title>
+<style>
+  :root {
+    --forest: #244c3c;
+    --forest-2: #38634e;
+    --sage: #dce8d8;
+    --paper: #f6f3e9;
+    --paper-deep: #eee9da;
+    --ink: #28352d;
+    --muted: #69766c;
+    --orange: #bb6845;
+    --line: #d9ddcf;
+    --white: #fffef9;
+    --shadow: 0 8px 24px rgba(34, 56, 42, .08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.45;
+  }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  .shell { width: min(1080px, calc(100% - 32px)); margin: 0 auto; padding: 30px 0 56px; }
+  .hero {
+    background: var(--forest);
+    color: #f9f8ee;
+    border-radius: 22px;
+    padding: clamp(22px, 5vw, 42px);
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero:after {
+    content: ""; position: absolute; width: 230px; height: 230px; border: 2px solid rgba(255,255,255,.12);
+    border-radius: 50%; right: -68px; top: -105px; box-shadow: 0 0 0 24px rgba(255,255,255,.035), 0 0 0 48px rgba(255,255,255,.025);
+  }
+  .eyebrow { color: #d6e2d1; font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 750; }
+  h1 { margin: 7px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.5rem, 7vw, 4.3rem); letter-spacing: -.045em; line-height: 1; }
+  .hero p { color: #e2e9df; margin: 12px 0 0; max-width: 620px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; position: relative; z-index: 1; }
+  .button { border: 1px solid transparent; border-radius: 999px; padding: 9px 15px; font-weight: 700; transition: transform .12s, background .12s; }
+  .button:hover { transform: translateY(-1px); }
+  .button-primary { color: var(--forest); background: #f5f3e7; }
+  .button-quiet { color: #f5f3e7; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.25); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 22px; }
+  .summary-card { background: var(--white); border: 1px solid var(--line); border-radius: 15px; padding: 14px 16px; }
+  .summary-card strong { display: block; font-family: Georgia, serif; font-size: 1.7rem; line-height: 1.1; color: var(--forest); }
+  .summary-card span { color: var(--muted); font-size: .85rem; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 22px 0 15px; }
+  .tabs { display: inline-flex; padding: 4px; gap: 4px; background: #e9e8dc; border-radius: 999px; }
+  .tab { border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 750; padding: 9px 18px; }
+  .tab.active { background: var(--forest); color: white; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .period-nav { display: flex; align-items: center; gap: 12px; }
+  .period-nav h2 { margin: 0; min-width: 180px; text-align: center; font-family: Georgia, serif; font-size: 1.45rem; color: var(--forest); }
+  .nav-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--forest); font-size: 1.2rem; font-weight: 800; }
+  .nav-btn:disabled { opacity: .35; cursor: default; }
+  .section-note { color: var(--muted); margin: -3px 0 16px; font-size: .92rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: 17px; padding: 19px; box-shadow: 0 3px 10px rgba(34,56,42,.035); min-width: 0; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .card h3 { margin: 0; color: var(--forest); font-family: Georgia, serif; font-size: 1.28rem; }
+  .kicker { color: var(--orange); font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; white-space: nowrap; }
+  .muted { color: var(--muted); font-size: .88rem; }
+  .progress-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 13px 0 7px; }
+  .progress-number { color: var(--forest); font-size: 1.65rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .progress-track { height: 8px; background: #e8eadf; border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--forest-2); border-radius: 99px; transition: width .2s; }
+  .counter { display: flex; align-items: center; gap: 13px; margin-top: 14px; }
+  .counter-value { min-width: 35px; text-align: center; font-size: 1.6rem; font-weight: 800; color: var(--forest); font-variant-numeric: tabular-nums; }
+  .round-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ccd5c9; background: var(--sage); color: var(--forest); font-size: 1.25rem; font-weight: 800; }
+  .round-btn:disabled { opacity: .4; cursor: default; }
+  .checkline { display: flex; align-items: center; gap: 11px; padding: 12px 0 3px; cursor: pointer; font-weight: 700; }
+  .checkline input { accent-color: var(--forest); width: 19px; height: 19px; }
+  .field-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+  input[type="text"], input[type="date"], select, textarea {
+    width: 100%; border: 1px solid #cfd7ca; border-radius: 10px; background: #fff; color: var(--ink); padding: 10px 11px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--forest-2); box-shadow: 0 0 0 3px rgba(56,99,78,.12); }
+  .field-row input, .field-row select { flex: 1 1 180px; min-width: 0; }
+  .small-btn { border: 0; border-radius: 10px; padding: 10px 13px; color: white; background: var(--forest); font-weight: 750; white-space: nowrap; }
+  .small-btn.secondary { background: var(--paper-deep); color: var(--forest); border: 1px solid var(--line); }
+  .list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; background: var(--sage); color: var(--forest); border-radius: 999px; padding: 6px 10px; font-size: .82rem; font-weight: 700; }
+  .pill button { border: 0; background: transparent; color: var(--forest); padding: 0; font-size: 1rem; line-height: 1; }
+  .empty { color: #8a9389; font-size: .88rem; font-style: italic; margin-top: 11px; }
+  .range-line { display: flex; align-items: center; gap: 12px; margin-top: 13px; }
+  input[type="range"] { accent-color: var(--forest); width: 100%; }
+  .range-value { min-width: 74px; text-align: right; color: var(--forest); font-weight: 800; font-variant-numeric: tabular-nums; }
+  textarea { min-height: 100px; resize: vertical; margin-top: 12px; }
+  .full { grid-column: 1 / -1; }
+  .callout { margin-top: 16px; border-left: 3px solid var(--orange); background: #f2eee1; padding: 11px 14px; border-radius: 0 10px 10px 0; color: #5d665b; font-size: .87rem; }
+  .footer { color: #7c867c; font-size: .8rem; text-align: center; margin-top: 26px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--forest); color: white; border-radius: 99px; padding: 10px 16px; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 680px) {
+    .shell { width: min(100% - 20px, 600px); padding-top: 12px; }
+    .summary { gap: 7px; }
+    .summary-card { padding: 12px 10px; }
+    .summary-card strong { font-size: 1.35rem; }
+    .summary-card span { font-size: .74rem; }
+    .grid { grid-template-columns: 1fr; }
+    .full { grid-column: auto; }
+    .toolbar { align-items: stretch; }
+    .tabs { align-self: flex-start; }
+    .period-nav { justify-content: space-between; width: 100%; }
+    .period-nav h2 { min-width: 0; font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="hero">
+    <div class="eyebrow">The year of our Lord · 2027</div>
+    <h1>Goals, with grace.</h1>
+    <p>A place to check in, notice progress, and keep moving. Small steps count.</p>
+    <div class="hero-actions">
+      <button class="button button-primary" id="export-btn" type="button">Export backup</button>
+      <button class="button button-quiet" id="import-btn" type="button">Import backup</button>
+      <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="Year progress">
+    <div class="summary-card"><strong id="summary-books">0 / 36</strong><span>Books read this year</span></div>
+    <div class="summary-card"><strong id="summary-bible">0 / 66</strong><span>Bible books completed</span></div>
+    <div class="summary-card"><strong id="summary-mentors">0 / 24</strong><span>Mentor meetings this year</span></div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Check-in period">
+      <button class="tab active" id="weekly-tab" role="tab" aria-selected="true" type="button">Weekly</button>
+      <button class="tab" id="monthly-tab" role="tab" aria-selected="false" type="button">Monthly</button>
+    </div>
+    <div class="period-nav">
+      <button class="nav-btn" id="prev-period" type="button" aria-label="Previous period">‹</button>
+      <h2 id="period-title">Week 1 · Jan 1–3</h2>
+      <button class="nav-btn" id="next-period" type="button" aria-label="Next period">›</button>
+    </div>
+  </div>
+  <p class="section-note" id="period-note">Your weekly check-in. Select another week to look back or plan ahead.</p>
+  <main id="tracker-content" aria-live="polite"></main>
+  <div class="footer">Your progress is saved in this browser. Export a backup occasionally so you can keep a copy.</div>
+</div>
+<div class="toast" id="toast" role="status">Saved</div>
+
+<script>
+(() => {
+  const YEAR = 2027;
+  const STORAGE_KEY = 'sacks-goals-tracker-2027-v1';
+  const BIBLE_BOOKS = [
+    'Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'
+  ];
+  const FLIP_STAGES = ['Getting started','Strength & flexibility','Learning progressions','Working with a coach / spotter','Assisted attempts','Independent attempts','Landed'];
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const SHORT_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const $ = (id) => document.getElementById(id);
+  const freshState = () => ({
+    workouts: {}, ncc: {}, photos: {}, runs: {},
+    bibleLogs: [], mentorLogs: [], monthlyBooks: {}, solitude: {}, backflip: {}
+  });
+  let state = loadState();
+  let view = 'week';
+  let selectedWeek = 1;
+  let selectedMonth = 1;
+  let selectedBibleBook = 'Genesis';
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return freshState();
+      const parsed = JSON.parse(raw);
+      return { ...freshState(), ...parsed };
+    } catch (error) {
+      return freshState();
+    }
+  }
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      showToast('Saved in this browser');
+    } catch (error) {
+      showToast('Could not save here. Export a backup instead.');
+    }
+    renderSummary();
+  }
+  let toastTimer;
+  function showToast(message) {
+    const toast = $('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+  }
+  function iso(date) { return date.toISOString().slice(0, 10); }
+  function weekDates(week) {
+    if (week === 1) return [new Date(Date.UTC(YEAR, 0, 1)), new Date(Date.UTC(YEAR, 0, 3))];
+    const start = new Date(Date.UTC(YEAR, 0, 4 + (week - 2) * 7));
+    const end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 6);
+    const finalDay = new Date(Date.UTC(YEAR, 11, 31));
+    return [start, end > finalDay ? finalDay : end];
+  }
+  function formatDay(date) { return `${SHORT_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`; }
+  function weekTitle(week) {
+    const [start, end] = weekDates(week);
+    return `Week ${week} · ${formatDay(start)}–${formatDay(end)}`;
+  }
+  function inRange(dateString, start, end) {
+    return dateString >= iso(start) && dateString <= iso(end);
+  }
+  function weekMentors(week) {
+    const [start, end] = weekDates(week);
+    return state.mentorLogs.filter(d => inRange(d, start, end)).length;
+  }
+  function monthMentors(month) {
+    const prefix = `${YEAR}-${String(month).padStart(2, '0')}-`;
+    return state.mentorLogs.filter(d => d.startsWith(prefix)).length;
+  }
+  function monthBooks(month) { return state.monthlyBooks[String(month)] || []; }
+  function allBooksRead() { return Object.values(state.monthlyBooks).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0); }
+  function allBibleBooks() { return new Set(state.bibleLogs.map(x => x.book)).size; }
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  function progress(value, target) {
+    const pct = target > 0 ? Math.max(0, Math.min(100, value / target * 100)) : 0;
+    return `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+  }
+  function counterCard({title, kicker, value, target, description, field, key}) {
+    const goalText = target ? `${Math.min(value, target)} / ${target}` : `${value}`;
+    return `<section class="card">
+      <div class="card-head"><h3>${title}</h3><span class="kicker">${kicker}</span></div>
+      <div class="muted">${description}</div>
+      <div class="progress-row"><strong class="progress-number">${goalText}</strong><span class="muted">${target ? 'weekly target' : 'this week'}</span></div>
+      ${target ? progress(value, target) : ''}
+      <div class="counter">
+        <button class="round-btn" data-action="count" data-field="${field}" data-key="${key}" data-delta="-1" aria-label="Decrease ${title}" ${value <= 0 ? 'disabled' : ''}>−</button>
+        <span class="counter-value">${value}</span>
+        <button class="round-btn" data-action="count" data-field="${field}" data-key="${key}" data-delta="1" aria-label="Increase ${title}">+</button>
+      </div>
+    </section>`;
+  }
+  function renderSummary() {
+    $('summary-books').textContent = `${allBooksRead()} / 36`;
+    $('summary-bible').textContent = `${allBibleBooks()} / 66`;
+    $('summary-mentors').textContent = `${state.mentorLogs.length} / 24`;
+  }
+  function renderWeekly() {
+    const key = String(selectedWeek);
+    const [start, end] = weekDates(selectedWeek);
+    const workouts = Number(state.workouts[key] || 0);
+    const photos = Number(state.photos[key] || 0);
+    const runs = Number(state.runs[key] || 0);
+    const nccDone = !!state.ncc[key];
+    const bibleThisWeek = state.bibleLogs.filter(log => inRange(log.date, start, end));
+    const mentorCount = weekMentors(selectedWeek);
+    const bibleOptions = BIBLE_BOOKS.map(book => `<option value="${esc(book)}" ${book === selectedBibleBook ? 'selected' : ''}>${esc(book)}</option>`).join('');
+    const biblePills = bibleThisWeek.length
+      ? `<div class="list">${bibleThisWeek.map(log => `<span class="pill">${esc(log.book)} <button data-action="remove-bible" data-book="${esc(log.book)}" data-date="${esc(log.date)}" aria-label="Remove ${esc(log.book)}">×</button></span>`).join('')}</div>`
+      : `<div class="empty">No Bible books logged for this week yet.</div>`;
+    const mentorDates = state.mentorLogs.filter(d => inRange(d, start, end));
+    const mentorPills = mentorDates.length
+      ? `<div class="list">${mentorDates.map(d => `<span class="pill">${esc(d)} <button data-action="remove-mentor" data-date="${esc(d)}" aria-label="Remove meeting on ${esc(d)}">×</button></span>`).join('')}</div>`
+      : `<div class="empty">No meetings logged for this week.</div>`;
+    return `<div class="grid">
+      ${counterCard({title:'Workouts', kicker:'3+ each week', value:workouts, target:3, description:'Log each workout session.', field:'workouts', key})}
+      <section class="card">
+        <div class="card-head"><h3>NCC quiz</h3><span class="kicker">1 each week</span></div>
+        <div class="muted">Complete this week’s New City Catechism quiz or review.</div>
+        <label class="checkline"><input type="checkbox" id="ncc-check" ${nccDone ? 'checked' : ''}> <span>${nccDone ? 'Completed this week' : 'Mark this week complete'}</span></label>
+        <div class="callout">A small weekly step toward memorizing the New City Catechism.</div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>Bible books</h3><span class="kicker">Whole Bible</span></div>
+        <div class="muted">Choose a book when you finish it. The year count tracks all 66 books.</div>
+        <div class="progress-row"><strong class="progress-number">${allBibleBooks()} / 66</strong><span class="muted">books completed</span></div>
+        ${progress(allBibleBooks(), 66)}
+        <div class="field-row"><select id="bible-book" aria-label="Bible book">${bibleOptions}</select><button class="small-btn" data-action="add-bible">Mark read</button></div>
+        <div class="muted" style="margin-top:12px">Completed this week (${bibleThisWeek.length})</div>
+        ${biblePills}
+      </section>
+      ${counterCard({title:'Photos', kicker:'1 every day', value:photos, target:7, description:'Count days you took at least one intentional photo.', field:'photos', key})}
+      ${counterCard({title:'Running', kicker:'Daily aim', value:runs, target:7, description:'Log each run toward the daily running goal.', field:'runs', key})}
+      <section class="card">
+        <div class="card-head"><h3>Mentor meeting</h3><span class="kicker">2 per month</span></div>
+        <div class="muted">Log the actual date so the weekly and monthly totals stay accurate.</div>
+        <div class="progress-row"><strong class="progress-number">${mentorCount}</strong><span class="muted">meeting${mentorCount === 1 ? '' : 's'} this week</span></div>
+        <div class="field-row"><input id="mentor-date" type="date" min="${iso(start)}" max="${iso(end)}" value="${iso(start)}" aria-label="Mentor meeting date"><button class="small-btn" data-action="add-mentor">Log meeting</button></div>
+        ${mentorPills}
+        <div class="muted" style="margin-top:12px">Monthly target: two meetings.</div>
+      </section>
+    </div>`;
+  }
+  function renderMonthly() {
+    const key = String(selectedMonth);
+    const books = monthBooks(selectedMonth);
+    const solitudeHours = Number((state.solitude[key] && state.solitude[key].hours) || 0);
+    const flip = state.backflip[key] || { stage: 'Getting started', notes: '' };
+    const mentorCount = monthMentors(selectedMonth);
+    const bookPills = books.length
+      ? `<div class="list">${books.map((book, index) => `<span class="pill">${esc(book)} <button data-action="remove-month-book" data-index="${index}" aria-label="Remove ${esc(book)}">×</button></span>`).join('')}</div>`
+      : `<div class="empty">No books added for this month yet.</div>`;
+    const stages = FLIP_STAGES.map(stage => `<option value="${esc(stage)}" ${flip.stage === stage ? 'selected' : ''}>${esc(stage)}</option>`).join('');
+    return `<div class="grid">
+      <section class="card">
+        <div class="card-head"><h3>Books read</h3><span class="kicker">3 per month</span></div>
+        <div class="muted">Add each book when you finish it. Aim for 36 across the year.</div>
+        <div class="progress-row"><strong class="progress-number">${books.length} / 3</strong><span class="muted">this month</span></div>
+        ${progress(books.length, 3)}
+        <div class="field-row"><input id="new-book-title" type="text" maxlength="100" placeholder="Book title" aria-label="Book title"><button class="small-btn" data-action="add-month-book">Add book</button></div>
+        ${bookPills}
+        <div class="muted" style="margin-top:13px">Year total: <strong>${allBooksRead()} / 36</strong></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>Solitude</h3><span class="kicker">8 hours straight</span></div>
+        <div class="muted">Track the longest uninterrupted block of solitude this month, not separate sessions added together.</div>
+        <div class="progress-row"><strong class="progress-number">${solitudeHours.toFixed(1)} / 8h</strong><span class="muted">longest block</span></div>
+        ${progress(solitudeHours, 8)}
+        <div class="range-line"><input id="solitude-hours" type="range" min="0" max="8" step="0.5" value="${Math.min(8, solitudeHours)}" aria-label="Longest uninterrupted solitude session in hours"><span class="range-value" id="solitude-value">${solitudeHours.toFixed(1)} hours</span></div>
+        <div class="callout">The goal is one uninterrupted eight-hour stretch without people, as written on your poster.</div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>Backflip progress</h3><span class="kicker">Monthly check-in</span></div>
+        <div class="muted">Record the milestone you’re working on and what changed this month.</div>
+        <label class="muted" for="flip-stage" style="display:block;margin-top:13px;font-weight:700">Current stage</label>
+        <select id="flip-stage">${stages}</select>
+        <label class="muted" for="flip-notes" style="display:block;margin-top:13px;font-weight:700">Monthly notes</label>
+        <textarea id="flip-notes" placeholder="What did you practice? What improved? What is the next step?">${esc(flip.notes || '')}</textarea>
+        <div class="muted">For this skill, practice with a qualified coach or spotter and appropriate mats.</div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>Mentor meetings</h3><span class="kicker">Monthly roll-up</span></div>
+        <div class="muted">Meetings logged by date in the weekly tracker appear here automatically.</div>
+        <div class="progress-row"><strong class="progress-number">${mentorCount} / 2</strong><span class="muted">this month</span></div>
+        ${progress(mentorCount, 2)}
+        <div class="muted" style="margin-top:12px">${mentorCount >= 2 ? 'Monthly target reached.' : `${2 - mentorCount} more meeting${2 - mentorCount === 1 ? '' : 's'} to reach this month’s target.`}</div>
+      </section>
+    </div>`;
+  }
+  function render() {
+    $('weekly-tab').classList.toggle('active', view === 'week');
+    $('monthly-tab').classList.toggle('active', view === 'month');
+    $('weekly-tab').setAttribute('aria-selected', String(view === 'week'));
+    $('monthly-tab').setAttribute('aria-selected', String(view === 'month'));
+    if (view === 'week') {
+      $('period-title').textContent = weekTitle(selectedWeek);
+      $('period-note').textContent = 'Your weekly check-in. Select another week to look back or plan ahead.';
+      $('prev-period').disabled = selectedWeek <= 1;
+      $('next-period').disabled = selectedWeek >= 53;
+      $('tracker-content').innerHTML = renderWeekly();
+    } else {
+      $('period-title').textContent = `${MONTHS[selectedMonth - 1]} ${YEAR}`;
+      $('period-note').textContent = 'Your monthly check-in. Books, uninterrupted solitude, backflip progress, and mentor meeting totals.';
+      $('prev-period').disabled = selectedMonth <= 1;
+      $('next-period').disabled = selectedMonth >= 12;
+      $('tracker-content').innerHTML = renderMonthly();
+    }
+    renderSummary();
+  }
+  function mutateCount(field, key, delta) {
+    const current = Number(state[field][key] || 0);
+    state[field][key] = Math.max(0, current + delta);
+    saveState();
+    render();
+  }
+  $('weekly-tab').addEventListener('click', () => { view = 'week'; render(); });
+  $('monthly-tab').addEventListener('click', () => { view = 'month'; render(); });
+  $('prev-period').addEventListener('click', () => {
+    if (view === 'week') selectedWeek = Math.max(1, selectedWeek - 1);
+    else selectedMonth = Math.max(1, selectedMonth - 1);
+    render();
+  });
+  $('next-period').addEventListener('click', () => {
+    if (view === 'week') selectedWeek = Math.min(53, selectedWeek + 1);
+    else selectedMonth = Math.min(12, selectedMonth + 1);
+    render();
+  });
+  $('tracker-content').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === 'count') {
+      mutateCount(button.dataset.field, button.dataset.key, Number(button.dataset.delta));
+    } else if (action === 'add-bible') {
+      const book = $('bible-book').value;
+      const date = iso(weekDates(selectedWeek)[0]);
+      if (state.bibleLogs.some(log => log.book === book)) { showToast(`${book} is already marked read`); return; }
+      state.bibleLogs.push({ book, date });
+      selectedBibleBook = BIBLE_BOOKS[Math.min(BIBLE_BOOKS.indexOf(book) + 1, BIBLE_BOOKS.length - 1)];
+      saveState(); render();
+    } else if (action === 'remove-bible') {
+      state.bibleLogs = state.bibleLogs.filter(log => !(log.book === button.dataset.book && log.date === button.dataset.date));
+      saveState(); render();
+    } else if (action === 'add-mentor') {
+      const date = $('mentor-date').value;
+      const [start, end] = weekDates(selectedWeek);
+      if (!date || !inRange(date, start, end)) { showToast('Choose a date in this week'); return; }
+      state.mentorLogs.push(date);
+      state.mentorLogs.sort();
+      saveState(); render();
+    } else if (action === 'remove-mentor') {
+      const index = state.mentorLogs.indexOf(button.dataset.date);
+      if (index >= 0) state.mentorLogs.splice(index, 1);
+      saveState(); render();
+    } else if (action === 'add-month-book') {
+      const input = $('new-book-title');
+      const title = input.value.trim();
+      if (!title) { input.focus(); return; }
+      const key = String(selectedMonth);
+      state.monthlyBooks[key] = state.monthlyBooks[key] || [];
+      state.monthlyBooks[key].push(title);
+      saveState(); render();
+    } else if (action === 'remove-month-book') {
+      const key = String(selectedMonth);
+      const index = Number(button.dataset.index);
+      if (state.monthlyBooks[key]) state.monthlyBooks[key].splice(index, 1);
+      saveState(); render();
+    }
+  });
+  $('tracker-content').addEventListener('change', (event) => {
+    if (event.target.id === 'ncc-check') {
+      state.ncc[String(selectedWeek)] = event.target.checked;
+      saveState(); render();
+    } else if (event.target.id === 'solitude-hours') {
+      const key = String(selectedMonth);
+      state.solitude[key] = state.solitude[key] || {};
+      state.solitude[key].hours = Number(event.target.value);
+      saveState(); render();
+    } else if (event.target.id === 'flip-stage' || event.target.id === 'flip-notes') {
+      const key = String(selectedMonth);
+      state.backflip[key] = state.backflip[key] || { stage: 'Getting started', notes: '' };
+      if (event.target.id === 'flip-stage') state.backflip[key].stage = event.target.value;
+      else state.backflip[key].notes = event.target.value;
+      saveState();
+    }
+  });
+  $('tracker-content').addEventListener('input', (event) => {
+    if (event.target.id === 'solitude-hours') {
+      $('solitude-value').textContent = `${Number(event.target.value).toFixed(1)} hours`;
+    }
+  });
+  $('export-btn').addEventListener('click', () => {
+    const payload = { app: '2027 Goals Tracker', version: 1, exportedAt: new Date().toISOString(), state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = '2027-goals-backup.json'; a.click();
+    URL.revokeObjectURL(url);
+    showToast('Backup exported');
+  });
+  $('import-btn').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const imported = parsed.state || parsed;
+      const required = ['workouts','ncc','photos','runs','bibleLogs','mentorLogs','monthlyBooks','solitude','backflip'];
+      if (!required.every(key => Object.prototype.hasOwnProperty.call(imported, key))) throw new Error('Invalid backup');
+      state = { ...freshState(), ...imported };
+      saveState(); render(); showToast('Backup imported');
+    } catch (error) {
+      showToast('That backup file could not be read');
+    }
+    event.target.value = '';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
